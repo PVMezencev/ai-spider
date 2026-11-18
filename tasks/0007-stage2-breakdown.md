@@ -69,7 +69,7 @@
   - Запись Items + метаданных.
 - **Критерий**: интеграционный тест — pipeline с store → данные в БД.
 
-## T2.10. S3/MinIO: снапшоты Raw (опционально)
+## T2.10. S3/MinIO: снапшоты Raw (опционально) ✅
 - Файл `internal/storage/s3.go`:
   - Клиент AWS SDK v2, endpoint из конфига (MinIO).
   - `PutSnapshot(ctx, source, id, fetchedAt, raw []byte)`.
