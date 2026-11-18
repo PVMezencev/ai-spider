@@ -17,7 +17,7 @@
 - Ответ: `{items: [...], next_cursor: "..."}`.
 - **Критерий**: тесты (httptest + testcontainers CH): фильтры, пагинация, лимит.
 
-## T4.3. GET /api/v1/sources и статус
+## T4.3. GET /api/v1/sources и статус ✅
 - `GET /api/v1/sources` — список источников из PG (имя, расписание, enabled).
 - `GET /api/v1/sources/{name}/status`:
   - last_fetched_at, last_job_status, items_total, jobs_failed_recent.
