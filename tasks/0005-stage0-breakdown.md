@@ -60,6 +60,6 @@
 - **Критерий**: `go run ./cmd/spider -config configs/spider.yaml` стартует,
   печатает «парсеров: 0», останавливается по Ctrl+C.
 
-## T0.6. CI-минимум (опционально)
+## T0.6. CI-минимум (опционально) ✅
 - GitHub Actions / Gitea Actions: `go vet`, `go test ./...`, `go build`.
 - **Критерий**: пайплайн зелёный на пустом каркасе.
