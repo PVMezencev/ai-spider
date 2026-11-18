@@ -77,7 +77,7 @@
   - Включается флагом в конфиге источника.
 - **Критерий**: тест (MinIO testcontainer) — снапшот кладётся и читается.
 
-## T2.11. Связка: scheduler → pipeline → storage
+## T2.11. Связка: scheduler → pipeline → storage ✅
 - В воркере (T1.7): результат `Parse` → `pipeline.Process` → счётчики.
 - Метрики: items_total, items_errors, pipeline_duration.
 - **Критерий**: e2e — echo-парсер (T1.9) → данные в ClickHouse и PG.
