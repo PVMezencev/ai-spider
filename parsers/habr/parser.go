@@ -3,8 +3,6 @@
 package habr
 
 import (
-	"context"
-
 	"spider-go/internal/core"
 	"spider-go/internal/httpclient"
 )
@@ -36,12 +34,3 @@ func (p *Parser) Sources() []core.Source {
 	return []core.Source{{Kind: "list", Value: listBaseURL}}
 }
 
-// Parse парсит одну страницу: список → Items-заглушки на статьи,
-// статья → Item с полями.
-//
-// Разбор разбит на parseList/parseItem (см. list.go, item.go) —
-// они реализуются в T3.3/T3.4. Пока Parse возвращает ошибку.
-func (p *Parser) Parse(ctx context.Context, req core.Request) ([]core.Item, error) {
-	// Реализация — в T3.5 (интеграция parseList/parseItem).
-	return nil, nil
-}
