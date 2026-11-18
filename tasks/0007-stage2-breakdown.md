@@ -63,7 +63,7 @@
     повтор 3 раза, затем в «мертвый» лог-файл).
 - **Критерий**: тест — 10k Items → все в таблице (с учётом ReplacingMergeTree OPTIMIZE).
 
-## T2.9. Шаг записи (Store) в pipeline
+## T2.9. Шаг записи (Store) в pipeline ✅
 - Файл `internal/core/steps/store.go`:
   - Получает `ItemStore` интерфейс (реализации: PG, CH, S3 для Raw).
   - Запись Items + метаданных.
