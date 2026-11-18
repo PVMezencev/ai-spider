@@ -2,7 +2,7 @@
 
 Цель этапа: единая точка доступа к данным и управлению парсингом + метрики.
 
-## T4.1. Каркас HTTP-сервера
+## T4.1. Каркас HTTP-сервера ✅
 - Файл `internal/api/server.go`:
   - chi (или stdlib + routing): роутер, middleware (logging, recovery, CORS).
   - Порт/адрес из конфига (`api.addr: ":8080"`).
