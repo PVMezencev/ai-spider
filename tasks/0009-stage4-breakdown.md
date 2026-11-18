@@ -36,7 +36,7 @@
 - Опционально: несколько ключей с ролями (read / admin).
 - **Критерий**: тест — без ключа 401, с неверным 401, с верным 200.
 
-## T4.6. Метрики Prometheus
+## T4.6. Метрики Prometheus ✅
 - Файл `internal/api/metrics.go` (или отдельный пакет `internal/obs`):
   - `spider_jobs_total{source, status}` (counter).
   - `spider_parse_errors_total{source}` (counter).
