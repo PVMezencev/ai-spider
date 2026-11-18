@@ -23,7 +23,7 @@
   - last_fetched_at, last_job_status, items_total, jobs_failed_recent.
 - **Критерий**: тесты на fixture данных в PG.
 
-## T4.4. POST /api/v1/jobs — ручная постановка задачи
+## T4.4. POST /api/v1/jobs — ручная постановка задачи ✅
 - Тело: `{source, url?, page?, options?}`.
 - Валидация: source существует, url валиден.
 - Создание Job → очередь → 202 с `{job_id}`.
