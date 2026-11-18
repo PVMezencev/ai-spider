@@ -82,7 +82,7 @@
 - **Критерий**: тест — парсер всегда возвращает ErrBlocked → задачи уходят в blocked,
   источник не опрашивается во время карантина.
 
-## T1.9. Тестовый парсер «эхо»
+## T1.9. Тестовый парсер «эхо» ✅
 - `parsers/echo/parser.go`:
   - `Name() = "echo"`.
   - `Parse`: GET через httpclient → Item{Source:"echo", Type:"page", ID:hash(url), Fields:{html_len}}.

@@ -12,6 +12,8 @@ import (
 
 	"spider-go/internal/config"
 	"spider-go/internal/core"
+
+	_ "spider-go/parsers/echo"
 )
 
 func main() {
