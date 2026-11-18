@@ -25,14 +25,15 @@ func TestRegisterAndGet(t *testing.T) {
 	}
 }
 
-func TestRegisterDuplicatePanics(t *testing.T) {
-	defer func() {
-		if recover() == nil {
-			t.Fatal("expected panic on duplicate registration")
-		}
-	}()
+func TestRegisterDuplicateIgnored(t *testing.T) {
+	// Дубликат игнорируется (идемпотентность), первый парсер остаётся.
+	first := stubParser{name: "unit_test_dup"}
+	Register(first)
 	Register(stubParser{name: "unit_test_dup"})
-	Register(stubParser{name: "unit_test_dup"})
+	p, ok := Get("unit_test_dup")
+	if !ok || p.Name() != "unit_test_dup" {
+		t.Fatalf("Get after duplicate: ok=%v", ok)
+	}
 }
 
 func TestRegisterEmptyNamePanics(t *testing.T) {

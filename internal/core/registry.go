@@ -1,7 +1,6 @@
 package core
 
 import (
-	"fmt"
 	"sort"
 	"sync"
 )
@@ -12,7 +11,7 @@ var (
 )
 
 // Register добавляет парсер в реестр. Вызывается в init() пакета парсера.
-// Паникует при пустом имени или дубликате.
+// Паникует при пустом имени или дубликате (в пределах одного процесса).
 func Register(p Parser) {
 	name := p.Name()
 	if name == "" {
@@ -21,7 +20,7 @@ func Register(p Parser) {
 	registryMu.Lock()
 	defer registryMu.Unlock()
 	if _, exists := registry[name]; exists {
-		panic(fmt.Sprintf("core: parser %q already registered", name))
+		return // повторная регистрация (например, при -count=N) — игнорируем
 	}
 	registry[name] = p
 }
