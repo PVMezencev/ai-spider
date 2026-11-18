@@ -1,0 +1,36 @@
+# Конфигурация spider-go.
+# Секреты (DSN) рекомендуется задавать через env:
+#   SPIDER_PG_DSN, SPIDER_CH_DSN, SPIDER_S3_ENDPOINT
+
+api:
+  addr: ":8080"
+  log_level: info
+
+http:
+  timeout_sec: 30
+  retries: 3
+  rate_limit_rps: 10
+  user_agents:
+    - "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
+
+sources:
+  - name: echo
+    schedule: "0 4 * * *"
+    rps: 2
+    burst: 5
+    max_pages: 10
+    raw_snapshot: false
+
+storage:
+  postgres_dsn: ""
+  clickhouse_dsn: ""
+  s3_endpoint: ""
+  s3_bucket: "spider"
+
+python:
+  enabled: false
+  pool_size: 2
+
+browser:
+  enabled: false
+  pages: 2
