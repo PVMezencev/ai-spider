@@ -70,3 +70,19 @@ func looksBlocked(body []byte) bool {
 	return false
 }
 
+
+// ParseFromHTML разбирает готовый HTML (без HTTP-запроса) — для тестов
+// и smoke-проверок на fixture.
+func (p *Parser) ParseFromHTML(html []byte, url string) ([]core.Item, error) {
+	if looksBlocked(html) {
+		return nil, core.ErrBlocked
+	}
+	switch {
+	case isArticleURL(url):
+		item := parseItem(html, url)
+		item.Raw = html
+		return []core.Item{item}, nil
+	default:
+		return p.parseListPage(html, url)
+	}
+}

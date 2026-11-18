@@ -60,7 +60,7 @@ func TestParseItemTableDriven(t *testing.T) {
 	}{
 		{
 			name:      "full article",
-			html:      `<html><body><h1 class="tm-title tm-title_h1"><span>Тест</span></h1><meta property="og:description" content="Описание"><time datetime="2026-01-01T00:00:00.000Z"></time><a class="article-author__name">Автор</a></body></html>`,
+			html:      `<html><body><h1 class="tm-title tm-title_h1"><span>Тест</span></h1><meta property="og:description" content="Описание"><time datetime="2026-01-01T00:00:00.000Z"></time><a class="tm-user-info__username">Автор</a></body></html>`,
 			url:       "https://habr.com/ru/articles/7/",
 			wantID:    "7",
 			wantTitle: "Тест",

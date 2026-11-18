@@ -13,7 +13,7 @@ const (
 	selOGTitle    = `meta[property="og:title"]`
 	selOGDesc     = `meta[property="og:description"]`
 	selDateTime   = `time[datetime]`
-	selAuthorName = `a.article-author__name`
+	selAuthorName = `a.tm-user-info__username`
 )
 
 // listBaseURL — база списка статей.

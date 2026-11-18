@@ -26,7 +26,7 @@ func testServer(t *testing.T) *httptest.Server {
 		<h1 class="tm-title tm-title_h1"><span>Заголовок 1</span></h1>
 		<meta property="og:description" content="Описание 1">
 		<time datetime="2026-01-01T00:00:00.000Z"></time>
-		<a class="article-author__name">Автор 1</a>
+		<a class="tm-user-info__username">Автор 1</a>
 	</body></html>`
 	article2 := `<html><body>
 		<h1 class="tm-title tm-title_h1"><span>Заголовок 2</span></h1>
