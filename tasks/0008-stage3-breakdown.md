@@ -9,7 +9,7 @@
 - Зафиксировать выбор в `parsers/<name>/README.md`: URL, структура, что парсим.
 - **Критерий**: сайт вручную проверен (curl), HTML стабилен.
 
-## T3.2. Каркас пакета парсера
+## T3.2. Каркас пакета парсера ✅
 - `parsers/<name>/parser.go`:
   - Структура `Parser{client *httpclient.Client}`.
   - `Name()`, `Sources()` (URL списка/фидов).
