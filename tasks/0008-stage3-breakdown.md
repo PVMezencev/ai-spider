@@ -18,7 +18,7 @@
 - Импорт `_ "spider-go/parsers/<name>"` в main.
 - **Критерий**: парсер зарегистрирован, `Sources()` возвращает конфиг URL.
 
-## T3.3. Разбор списка (list page)
+## T3.3. Разбор списка (list page) ✅
 - Метод `parseList(ctx, html []byte) []string`:
   - goquery (CSS) или antchfx XPath — выбрать по сайту.
   - Извлечение ссылок на карточки + опционально метаданных со списка.
