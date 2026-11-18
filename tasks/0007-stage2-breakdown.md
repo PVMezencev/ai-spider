@@ -42,7 +42,7 @@
   - `SourceStore{Upsert, List, Get}`.
 - **Критерий**: тест (testcontainers) — миграции применяются, CRUD sources работает.
 
-## T2.6. PostgreSQL: запись статусов задач
+## T2.6. PostgreSQL: запись статусов задач ✅
 - В `JobStore` (задел из T1.5) — завершить:
   - `UpdateStatus(id, status, error)`.
   - Запись метаданных парсинга (duration, items_count).

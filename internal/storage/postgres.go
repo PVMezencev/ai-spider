@@ -112,14 +112,44 @@ func (p *Postgres) PushJob(ctx context.Context, job core.Job) (int64, error) {
 
 // UpdateJobStatus обновляет статус задачи.
 func (p *Postgres) UpdateJobStatus(ctx context.Context, id int64, status core.JobStatus, errMsg string) error {
-	_, err := p.pool.Exec(ctx,
+	tag, err := p.pool.Exec(ctx,
 		`UPDATE jobs SET status = $2, finished_at = now(), error = $3 WHERE id = $1`,
 		id, string(status), errMsg,
 	)
 	if err != nil {
 		return fmt.Errorf("storage: update job %d: %w", id, err)
 	}
+	if tag.RowsAffected() == 0 {
+		return fmt.Errorf("storage: job %d not found", id)
+	}
 	return nil
+}
+
+// GetJob возвращает задачу по ID.
+func (p *Postgres) GetJob(ctx context.Context, id int64) (core.Job, error) {
+	var (
+		job   core.Job
+		opts  []byte
+		fin   any
+		errStr any
+	)
+	err := p.pool.QueryRow(ctx,
+		`SELECT id, source, url, page, options, status, created_at, finished_at, error
+		 FROM jobs WHERE id = $1`, id,
+	).Scan(&job.ID, &job.Source, &job.URL, &job.Page, &opts, &job.Status, &job.CreatedAt, &fin, &errStr)
+	if err != nil {
+		return job, fmt.Errorf("storage: get job %d: %w", id, err)
+	}
+	if len(opts) > 0 {
+		_ = json.Unmarshal(opts, &job.Options)
+	}
+	if t, ok := fin.(time.Time); ok && !t.IsZero() {
+		job.FinishedAt = &t
+	}
+	if s, ok := errStr.(string); ok {
+		job.Error = s
+	}
+	return job, nil
 }
 
 // ListPendingJobs возвращает pending-задачи в порядке создания.
