@@ -3,7 +3,7 @@
 Цель этапа: Items проходят конвейер (валидация → нормализация → дедупликация → запись)
 и попадают в PostgreSQL/ClickHouse.
 
-## T2.1. Интерфейс pipeline и цепочка
+## T2.1. Интерфейс pipeline и цепочка ✅
 - Файл `internal/core/pipeline.go`:
   ```go
   type Step func(ctx context.Context, item Item) (Item, error)
