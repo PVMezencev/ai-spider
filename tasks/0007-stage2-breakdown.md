@@ -48,14 +48,14 @@
   - Запись метаданных парсинга (duration, items_count).
 - **Критерий**: тест — job проходит pending → running → done с корректными временами.
 
-## T2.7. ClickHouse: подключение и таблица
+## T2.7. ClickHouse: подключение и таблица ✅
 - Файл `internal/storage/clickhouse.go`:
   - Клиент `clickhouse-go/v2`, DSN из конфига/env.
   - DDL `items` (см. схему в 0003-decisions.md): ReplacingMergeTree, партиции по месяцу.
   - Инициализация схемы при старте (IF NOT EXISTS).
 - **Критерий**: тест (testcontainers) — таблица создана, простой INSERT/SELECT.
 
-## T2.8. ClickHouse: batch-вставка Items
+## T2.8. ClickHouse: batch-вставка Items ✅
 - В `clickhouse.go`:
   - `InsertItems(ctx, []Item)` — batch через `Append`/`Write`.
   - Пакеты по N (конфиг, по умолчанию 1000) или по таймауту (5с) — что наступит раньше.
