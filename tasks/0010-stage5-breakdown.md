@@ -2,7 +2,7 @@
 
 Цель этапа: Go запускает Python-фрагменты и скрипты через пул процессов (JSON-RPC).
 
-## T5.1. Протокол JSON-RPC (stdin/stdout)
+## T5.1. Протокол JSON-RPC (stdin/stdout) ✅
 - Файл `internal/python/protocol.go`:
   - Запрос: `{"id": 1, "call": "mod.func", "args": {...}}` (JSON Lines, по строке).
   - Ответ: `{"id": 1, "result": ...}` или `{"id": 1, "error": "..."}`.
