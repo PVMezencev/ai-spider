@@ -9,7 +9,7 @@
   - Graceful shutdown вместе с main.
 - **Критерий**: сервер стартует, `GET /healthz` → 200.
 
-## T4.2. GET /api/v1/items — чтение данных
+## T4.2. GET /api/v1/items — чтение данных ✅
 - Роут: `GET /api/v1/items?source=&type=&since=&until=&cursor=&limit=`.
 - Источник данных: ClickHouse (основной) или PG (fallback).
 - Пагинация: cursor = (fetched_at, id) — keyset pagination.
