@@ -59,7 +59,7 @@
 - Очередь при старте восстанавливает pending-задачи из БД.
 - **Критерий**: тест с testcontainers (или skip без PG): push → рестарт → задачи на месте.
 
-## T1.6. Rate-limit per source
+## T1.6. Rate-limit per source ✅
 - Файл `internal/core/limiter.go`:
   - `SourceLimiter{buckets map[string]*rate.Limiter}` — token bucket на источник.
   - Конфиг: RPS и burst на каждый source (из YAML).
