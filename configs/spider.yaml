@@ -15,11 +15,18 @@ http:
 
 sources:
   - name: echo
-    schedule: "0 4 * * *"
+    schedule: "0 0 4 * * *"
     rps: 2
     burst: 5
     max_pages: 10
     raw_snapshot: false
+  - name: habr
+    schedule: "0 0 6 * * *"
+    rps: 1
+    burst: 3
+    max_pages: 5
+    raw_snapshot: true
+    block_quarantine_min: 30
 
 storage:
   postgres_dsn: ""

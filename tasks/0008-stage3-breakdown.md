@@ -41,7 +41,7 @@
 - Лимит глубины обхода (конфиг: max pages, max items per run).
 - **Критерий**: e2e на fixture'ах: list → N detail → N Items.
 
-## T3.6. Конфиг источника
+## T3.6. Конфиг источника ✅
 - В `configs/spider.yaml`:
   ```yaml
   sources:
