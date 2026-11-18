@@ -16,17 +16,19 @@ type SchedulerOptions struct {
 	TaskTimeout  time.Duration // таймаут одной задачи, по умолчанию 60с
 	QueueSize    int           // размер очереди, по умолчанию 1024
 	Limiter      *SourceLimiter
+	Quarantine   *Quarantine   // карантин при блокировке; nil — без карантина
 	Sink         ItemSink
 	Logger       *slog.Logger
 }
 
-// Scheduler — планировщик: очередь задач, воркеры, rate-limit.
+// Scheduler — планировщик: очередь задач, воркеры, rate-limit, карантин.
 type Scheduler struct {
 	queue   *Queue
 	opts    SchedulerOptions
 	logger  *slog.Logger
 	sink    ItemSink
 	limit   *SourceLimiter
+	quar    *Quarantine
 	timeout time.Duration
 }
 
@@ -50,12 +52,17 @@ func NewScheduler(opts SchedulerOptions) *Scheduler {
 		logger:  opts.Logger,
 		sink:    opts.Sink,
 		limit:   opts.Limiter,
+		quar:    opts.Quarantine,
 		timeout: opts.TaskTimeout,
 	}
 }
 
 // Submit кладёт в очередь задачи на URL-ы источника.
+// Если источник в карантине — возвращает ErrQuarantined.
 func (s *Scheduler) Submit(ctx context.Context, source string, urls []string) error {
+	if s.quar != nil && s.quar.IsBlocked(source) {
+		return ErrQuarantined
+	}
 	for _, url := range urls {
 		job := NewJob(source, url, 0, nil)
 		if err := s.queue.Push(ctx, job); err != nil {
@@ -128,7 +135,10 @@ func (s *Scheduler) process(ctx context.Context, job Job, parsers map[string]Par
 		s.logger.Debug("job done", "source", job.Source, "url", job.URL, "items", len(items))
 	case errors.Is(parseErr, ErrBlocked):
 		job.Finish(JobBlocked, "blocked")
-		s.logger.Warn("source blocked", "source", job.Source, "url", job.URL)
+		if s.quar != nil {
+			s.quar.Mark(job.Source)
+		}
+		s.logger.Warn("source blocked, quarantined", "source", job.Source, "url", job.URL)
 	default:
 		job.Finish(JobFailed, parseErr.Error())
 		s.logger.Warn("job failed", "source", job.Source, "url", job.URL, "error", parseErr)

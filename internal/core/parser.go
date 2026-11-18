@@ -9,6 +9,9 @@ import (
 // Планировщик переводит источник в карантин.
 var ErrBlocked = errors.New("core: source is blocked")
 
+// ErrQuarantined — источник в карантине, новые задачи не принимаются.
+var ErrQuarantined = errors.New("core: source is quarantined")
+
 // Parser — интерфейс парсера ресурса.
 // Каждый ресурс — отдельный Go-пакет в parsers/, реализующий этот интерфейс.
 type Parser interface {
