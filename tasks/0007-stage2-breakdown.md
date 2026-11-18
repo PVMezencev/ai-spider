@@ -35,7 +35,7 @@
   - Результат: `item.Fields["__changed"] = bool`.
 - **Критерий**: тест — одинаковый item дважды → второй помечен как не-изменённый.
 
-## T2.5. PostgreSQL: подключение и таблицы
+## T2.5. PostgreSQL: подключение и таблицы ✅
 - Файл `internal/storage/postgres.go`:
   - Пул `pgxpool`, DSN из конфига/env.
   - Migrations: `001_sources.sql`, `002_jobs.sql` (applied через golang-migrate или вручную).
