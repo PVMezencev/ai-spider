@@ -52,7 +52,7 @@
   - Ограничение размера (backpressure).
 - **Критерий**: тесты: push/pop, backpressure при полном канале, ctx-отмена.
 
-## T1.5. Персистентность задач в PostgreSQL
+## T1.5. Персистентность задач в PostgreSQL ✅
 - Файл `internal/storage/postgres.go` (задел под этап 2):
   - `JobStore{Push, UpdateStatus, ListPending}`.
   - Таблица `jobs` (DDL в отдельном файле `migrations/001_jobs.sql`).
