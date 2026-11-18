@@ -66,7 +66,7 @@
 - Планировщик перед выдачей задачи воркеру вызывает `bucket.Wait(ctx)`.
 - **Критерий**: тест — лимит 2 RPS, 10 задач → длительность ≥ 4с.
 
-## T1.7. Планировщик и воркеры
+## T1.7. Планировщик и воркеры ✅
 - Файл `internal/core/scheduler.go`:
   - `Scheduler{queue, workers int, limiters}`.
   - `Submit(source string, urls []string)` — генерирует Job'ы.

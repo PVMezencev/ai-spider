@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"errors"
+	"sync"
 )
 
 // ErrClosed — очередь закрыта и опустошена.
@@ -14,7 +15,9 @@ var ErrQueueFull = errors.New("core: queue is full")
 // Queue — очередь задач с ограничением размера (backpressure).
 // Push блокирует, пока есть место; Pop блокирует, пока есть задача.
 type Queue struct {
-	ch chan Job
+	mu     sync.Mutex
+	closed bool
+	ch     chan Job
 }
 
 // NewQueue создаёт очередь на capacity задач.
@@ -27,6 +30,12 @@ func NewQueue(capacity int) *Queue {
 
 // Push кладёт задачу в очередь, блокируясь при заполнении.
 func (q *Queue) Push(ctx context.Context, job Job) error {
+	q.mu.Lock()
+	if q.closed {
+		q.mu.Unlock()
+		return ErrClosed
+	}
+	q.mu.Unlock()
 	select {
 	case <-ctx.Done():
 		return ctx.Err()
@@ -53,5 +62,14 @@ func (q *Queue) Pop(ctx context.Context) (Job, error) {
 func (q *Queue) Len() int { return len(q.ch) }
 
 // Close закрывает очередь: накопленные задачи остаются доступными,
-// после их опустошения Pop возвращает ошибку.
-func (q *Queue) Close() { close(q.ch) }
+// после их опустошения Pop возвращает ErrClosed. Дальнейшие Push — ErrClosed.
+func (q *Queue) Close() {
+	q.mu.Lock()
+	if q.closed {
+		q.mu.Unlock()
+		return
+	}
+	q.closed = true
+	q.mu.Unlock()
+	close(q.ch)
+}
