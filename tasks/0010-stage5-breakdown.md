@@ -10,7 +10,7 @@
 - Кодирование/декодирование, валидация id.
 - **Критерий**: unit-тесты на кодирование/декодирование, ошибки формата.
 
-## T5.2. Управление одним процессом
+## T5.2. Управление одним процессом ✅
 - Файл `internal/python/process.go`:
   - `Process{cmd *exec.Cmd, stdin, stdout, stderr io.Pipe}`.
   - `Start(ctx, pythonPath, scriptPath, env)`.
