@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"sync"
 	"sync/atomic"
+	"time"
 )
 
 // PoolOptions — настройки пула процессов.
@@ -23,6 +24,7 @@ type Pool struct {
 	procs  []*Process
 	free   chan *Process
 	closed atomic.Bool
+	replMu sync.Mutex // сериализует replaceDead
 	logger *slog.Logger
 }
 
@@ -88,11 +90,35 @@ func (p *Pool) Release(proc *Process) {
 	default:
 		// Пул переполнен (не должно быть) — убиваем лишний.
 		proc.Terminate()
+		go p.replaceDead(context.Background(), proc)
 	}
 }
 
+// KillAndRestart убивает процесс и запускает замену (синхронно).
+// Используется, когда процесс мог зависнуть (таймаут вызова).
+func (p *Pool) KillAndRestart(ctx context.Context, proc *Process) {
+	proc.Terminate()
+	if p.closed.Load() {
+		return
+	}
+	if !proc.Alive() {
+		go p.replaceDead(context.Background(), proc)
+		return
+	}
+	// Процесс ещё не отметился мёртвым — ждём детект смерти.
+	deadline := time.Now().Add(2 * time.Second)
+	for proc.Alive() && time.Now().Before(deadline) {
+		time.Sleep(20 * time.Millisecond)
+	}
+	go p.replaceDead(context.Background(), proc)
+}
+
 // replaceDead заменяет мёртвый процесс новым и кладёт его в free.
+// Сериализовано: не более одного рестарта одновременно.
 func (p *Pool) replaceDead(ctx context.Context, dead *Process) (*Process, error) {
+	p.replMu.Lock()
+	defer p.replMu.Unlock()
+
 	p.mu.Lock()
 	for i, pr := range p.procs {
 		if pr == dead {
@@ -114,7 +140,15 @@ func (p *Pool) replaceDead(ctx context.Context, dead *Process) (*Process, error)
 		}
 	}
 	p.mu.Unlock()
-	p.free <- newProc
+	// Если пул закрыт или процесс мёртвый — не кладём в free.
+	if p.closed.Load() || !newProc.Alive() {
+		return newProc, nil
+	}
+	select {
+	case p.free <- newProc:
+	default:
+		newProc.Terminate()
+	}
 	return newProc, nil
 }
 

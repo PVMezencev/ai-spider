@@ -16,13 +16,27 @@ var ErrOutputLimit = errors.New("python: output limit exceeded")
 // CallTimeout — по умолчанию таймаут вызова.
 const CallTimeout = 30 * time.Second
 
+// CallFuncOptions — настройки вызова функции.
+type CallFuncOptions struct {
+	Timeout time.Duration // по умолчанию CallTimeout
+}
+
 // CallFunc вызывает функцию Python-модуля через пул (rpc_server.py).
 // name — "mod.func", args — именованные аргументы.
 func (p *Pool) CallFunc(ctx context.Context, name string, args map[string]any) (any, error) {
+	return p.CallFuncOpts(ctx, name, args, CallFuncOptions{})
+}
+
+// CallFuncOpts — то же, что CallFunc, но с настройками.
+func (p *Pool) CallFuncOpts(ctx context.Context, name string, args map[string]any, opts CallFuncOptions) (any, error) {
 	if p == nil {
 		return nil, errors.New("python: pool is nil")
 	}
-	ctx, cancel := context.WithTimeout(ctx, CallTimeout)
+	timeout := opts.Timeout
+	if timeout <= 0 {
+		timeout = CallTimeout
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	proc, err := p.Acquire(ctx)
@@ -30,6 +44,11 @@ func (p *Pool) CallFunc(ctx context.Context, name string, args map[string]any) (
 		return nil, err
 	}
 	resp, callErr := proc.Call(ctx, Request{Call: name, Args: args})
+	// Если таймаут сработал — процесс мог зависнуть: убиваем и рестартуем.
+	if ctx.Err() == context.DeadlineExceeded {
+		p.KillAndRestart(ctx, proc)
+		return nil, fmt.Errorf("python: %s: %w", name, context.DeadlineExceeded)
+	}
 	p.Release(proc)
 	if callErr != nil {
 		return nil, callErr

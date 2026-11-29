@@ -15,10 +15,10 @@ type Request struct {
 
 // Response — ответ Python-процесса (JSON Lines по stdout).
 type Response struct {
-	ID     int            `json:"id"`
-	Result any            `json:"result,omitempty"`
-	Error  string         `json:"error,omitempty"`
-	Pong   bool           `json:"pong,omitempty"`
+	ID     int    `json:"id"`
+	Result any    `json:"result,omitempty"`
+	Error  string `json:"error,omitempty"`
+	Pong   bool   `json:"pong,omitempty"`
 }
 
 // Encode serializes запрос в JSON-строку (одна строка).

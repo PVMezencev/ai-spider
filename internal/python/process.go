@@ -22,15 +22,21 @@ type ProcessOptions struct {
 	Env        []string
 }
 
+// stdoutLine — строка из stdout процесса.
+type stdoutLine struct {
+	data []byte
+	err  error // io.EOF или ошибка чтения
+}
+
 // Process — один Python-процесс с JSON-RPC по stdin/stdout.
 type Process struct {
-	cmd      *exec.Cmd
-	stdin    io.WriteCloser
-	scanner  *bufio.Scanner
-	logger   *slog.Logger
-	mu       sync.Mutex
-	nextID   atomic.Int64
-	dead     atomic.Bool
+	cmd    *exec.Cmd
+	stdin  io.WriteCloser
+	lines  chan stdoutLine
+	logger *slog.Logger
+	mu     sync.Mutex
+	nextID atomic.Int64
+	dead   atomic.Bool
 }
 
 // StartProcess запускает Python-процесс.
@@ -64,9 +70,32 @@ func StartProcess(ctx context.Context, opts ProcessOptions, logger *slog.Logger)
 		return nil, fmt.Errorf("python: start %s: %w", py, err)
 	}
 
-	p := &Process{cmd: cmd, stdin: stdin, logger: logger}
-	p.scanner = bufio.NewScanner(stdout)
-	p.scanner.Buffer(make([]byte, 0, 1024*1024), 16*1024*1024) // до 16 МБ на строку
+	p := &Process{
+		cmd:    cmd,
+		stdin:  stdin,
+		lines:  make(chan stdoutLine, 64),
+		logger: logger,
+	}
+
+	// Чтение stdout в отдельном goroutine — чтобы Call мог использовать select по ctx.
+	go func() {
+		scanner := bufio.NewScanner(stdout)
+		scanner.Buffer(make([]byte, 0, 1024*1024), 16*1024*1024) // до 16 МБ на строку
+		for scanner.Scan() {
+			line := stdoutLine{data: append([]byte(nil), scanner.Bytes()...)}
+			select {
+			case p.lines <- line:
+			default:
+				// Буфер переполнен — пропускаем строку (не должно быть).
+			}
+		}
+		err := scanner.Err()
+		if err == nil {
+			err = io.EOF
+		}
+		p.lines <- stdoutLine{err: err}
+		close(p.lines)
+	}()
 
 	// Логирование stderr.
 	go func() {
@@ -83,6 +112,8 @@ func StartProcess(ctx context.Context, opts ProcessOptions, logger *slog.Logger)
 		if err != nil && ctx.Err() == nil {
 			logger.Warn("python process exited", "error", err)
 		}
+		// Закрываем stdin, чтобы писатель не завис на мёртвом процессе.
+		_ = p.stdin.Close()
 	}()
 
 	return p, nil
@@ -109,28 +140,31 @@ func (p *Process) Call(ctx context.Context, req Request) (Response, error) {
 	}
 	p.mu.Unlock()
 
-	// Читаем строки, пока не найдём ответ с нашим id.
+	// Читаем строки из channel, пока не найдём ответ с нашим id.
 	for {
 		select {
 		case <-ctx.Done():
-			return Response{}, ctx.Err()
-		default:
-		}
-		if !p.scanner.Scan() {
-			if err := p.scanner.Err(); err != nil {
-				return Response{}, fmt.Errorf("python: read: %w", err)
-			}
 			p.dead.Store(true)
-			return Response{}, ErrProcessDead
+			return Response{}, ctx.Err()
+		case line, ok := <-p.lines:
+			if !ok {
+				// Channel закрыт — процесс мёртв.
+				p.dead.Store(true)
+				return Response{}, ErrProcessDead
+			}
+			if line.err != nil {
+				p.dead.Store(true)
+				return Response{}, fmt.Errorf("python: read: %w", line.err)
+			}
+			resp, err := DecodeResponse(line.data)
+			if err != nil {
+				continue // мусорная строка — пропускаем
+			}
+			if resp.ID != req.ID {
+				continue // чужой ответ — пропускаем (не должно быть в одиночном процессе)
+			}
+			return resp, nil
 		}
-		resp, err := DecodeResponse(p.scanner.Bytes())
-		if err != nil {
-			continue // мусорная строка — пропускаем
-		}
-		if resp.ID != req.ID {
-			continue // чужой ответ — пропускаем (не должно быть в одиночном процессе)
-		}
-		return resp, nil
 	}
 }
 
