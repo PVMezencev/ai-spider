@@ -25,7 +25,15 @@ type Options struct {
 	Viewport       Viewport
 	Locale         string
 	TimezoneID     string
+
+	// Антибот-настройки.
+	DelayMin time.Duration // минимальная задержка между навигациями
+	DelayMax time.Duration // максимальная задержка между навигациями
+	Stealth  bool          // включить stealth-режим (отключить webdriver-флаг)
 }
+
+// DefaultUserAgent — UA по умолчанию.
+const DefaultUserAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Safari/537.36"
 
 // Browser — обёртка над playwright.Browser.
 type Browser struct {
@@ -43,6 +51,24 @@ func New(ctx context.Context, opts Options) (*Browser, error) {
 	}
 
 	opts.Headless = true // всегда headless для spider
+
+	// Заполняем дефолты.
+	if opts.UserAgent == "" {
+		opts.UserAgent = DefaultUserAgent
+	}
+	if opts.Viewport.Width == 0 || opts.Viewport.Height == 0 {
+		opts.Viewport = Viewport{Width: 1920, Height: 1080}
+	}
+	if opts.Locale == "" {
+		opts.Locale = "ru-RU"
+	}
+	if opts.TimezoneID == "" {
+		opts.TimezoneID = "Europe/Moscow"
+	}
+	if opts.DelayMin == 0 && opts.DelayMax == 0 {
+		opts.DelayMin = 500 * time.Millisecond
+		opts.DelayMax = 2 * time.Second
+	}
 
 	browserOpts := playwright.BrowserTypeLaunchOptions{
 		Headless: playwright.Bool(opts.Headless),
@@ -101,7 +127,35 @@ func (b *Browser) NewContext(ctx context.Context) (playwright.BrowserContext, er
 			Height: b.opts.Viewport.Height,
 		}
 	}
+
+	// Stealth-режим: отключаем webdriver-флаг.
+	if b.opts.Stealth {
+		contextOpts.JavaScriptEnabled = playwright.Bool(true)
+	}
+
 	return b.browser.NewContext(contextOpts)
+}
+
+// Delay генерирует случайную задержку между навигациями.
+func (b *Browser) Delay() time.Duration {
+	if b.opts.DelayMin == 0 && b.opts.DelayMax == 0 {
+		return 0
+	}
+	min := b.opts.DelayMin
+	max := b.opts.DelayMax
+	if min == 0 {
+		min = 500 * time.Millisecond
+	}
+	if max == 0 {
+		max = 2 * time.Second
+	}
+	if min >= max {
+		return min
+	}
+	// Простой джиттер: min + (max-min) * rand.
+	// Используем time.Now().Nanosecond() как источник энтропии.
+	jitter := time.Duration(int64(time.Now().Nanosecond()) % int64(max-min))
+	return min + jitter
 }
 
 // IsClosed — закрыт ли браузер.

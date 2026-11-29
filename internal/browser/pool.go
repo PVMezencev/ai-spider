@@ -99,6 +99,16 @@ func (p *Pool) Fetch(ctx context.Context, url string, opts FetchOpts) (*Page, er
 		return nil, err
 	}
 
+	// Антибот: случайная задержка перед навигацией.
+	if delay := p.browser.Delay(); delay > 0 {
+		select {
+		case <-time.After(delay):
+		case <-ctx.Done():
+			p.Release(page)
+			return nil, ctx.Err()
+		}
+	}
+
 	// Открываем URL.
 	if err := page.Goto(url, opts.Timeout); err != nil {
 		p.Release(page)
