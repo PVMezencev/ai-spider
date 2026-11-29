@@ -1,0 +1,5 @@
+# Python-зависимости spider-go (для rpc_server.py и скриптов).
+# Устанавливать: pip install -r python/requirements.txt
+lxml>=5.0
+beautifulsoup4>=4.12
+requests>=2.31
