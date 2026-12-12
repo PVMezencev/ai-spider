@@ -96,8 +96,9 @@ func TestPageEvaluate(t *testing.T) {
 	if err != nil {
 		t.Fatalf("Evaluate: %v", err)
 	}
-	if result != float64(2) {
-		t.Fatalf("expected 2, got %v", result)
+	// playwright-go возвращает целые числа как int (parseValue).
+	if result != 2 {
+		t.Fatalf("expected 2, got %v (%T)", result, result)
 	}
 }
 
