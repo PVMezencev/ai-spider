@@ -109,6 +109,21 @@ func (b *Browser) Close() error {
 	return nil
 }
 
+// stopDriver останавливает процесс-дривер playwright БЕЗ закрытия браузера.
+// Используется при рестарте: браузер уже мёртв, протокольный Close зависнет.
+// Идемпотентно.
+func (b *Browser) stopDriver() error {
+	if b == nil || b.playwright == nil {
+		return nil
+	}
+	if b.closed {
+		// Дривер уже остановлен Close.
+		return nil
+	}
+	b.closed = true
+	return b.playwright.Stop()
+}
+
 // NewContext создаёт новый контекст браузера.
 func (b *Browser) NewContext(ctx context.Context) (playwright.BrowserContext, error) {
 	contextOpts := playwright.BrowserNewContextOptions{}
@@ -161,6 +176,14 @@ func (b *Browser) Delay() time.Duration {
 // IsClosed — закрыт ли браузер.
 func (b *Browser) IsClosed() bool {
 	return b.closed || b.browser == nil
+}
+
+// IsConnected — жив ли браузер (подключение к chromium не разорвано).
+func (b *Browser) IsConnected() bool {
+	if b.IsClosed() {
+		return false
+	}
+	return b.browser.IsConnected()
 }
 
 // DefaultTimeout — таймаут по умолчанию.

@@ -26,6 +26,11 @@ type Pool struct {
 	name    string
 	metrics *Metrics
 	logger  *slog.Logger
+
+	// restartMu защищает рестарт браузера (одновременно один).
+	restartMu sync.Mutex
+	// restarts — счётчик рестартов (для тестов).
+	restarts int
 }
 
 // NewPool создаёт пул страниц.
@@ -82,10 +87,78 @@ func (p *Pool) newPage(ctx context.Context) (*Page, error) {
 	return NewPage(page), nil
 }
 
+// ensureBrowser проверяет, что браузер жив; если упал — рестартует его и пул.
+func (p *Pool) ensureBrowser(ctx context.Context) error {
+	if p.browser.IsConnected() {
+		return nil
+	}
+
+	p.restartMu.Lock()
+	defer p.restartMu.Unlock()
+
+	// Двойная проверка (другая горутина могла уже рестартнуть).
+	if p.browser.IsConnected() {
+		return nil
+	}
+
+	p.logger.Warn("browser crashed, restarting", "pool", p.name)
+	if err := p.restartBrowser(ctx); err != nil {
+		return fmt.Errorf("browser: restart: %w", err)
+	}
+	return nil
+}
+
+// restartBrowser останавливает старый браузер и запускает новый.
+// Вызывается под p.restartMu (см. ensureBrowser).
+func (p *Pool) restartBrowser(ctx context.Context) error {
+	// Старая страница принадлежит мёртвому браузеру — отбрасываем её.
+	// Сначала закрываем канал, чтобы range завершился когда буфер пуст.
+	oldPages := p.pages
+	p.pages = make(chan *Page, p.size)
+	close(oldPages)
+	for range oldPages {
+		// старые страницы уже недействительны
+	}
+
+	// Останавливаем старый процесс playwright БЕЗ закрытия браузера:
+	// браузер уже мёртв (IsConnected == false), протокольный Close зависнет.
+	oldOpts := p.browser.opts
+	if p.browser != nil {
+		_ = p.browser.stopDriver()
+	}
+
+	b, err := New(ctx, oldOpts)
+	if err != nil {
+		return err
+	}
+	p.browser = b
+	p.restarts++
+
+	// Инкремент метрики рестартов.
+	if p.metrics != nil && p.metrics.RestartsTotal != nil {
+		p.metrics.RestartsTotal.WithLabelValues("crash").Inc()
+	}
+
+	// Пересоздаём страницы пула.
+	for i := 0; i < p.size; i++ {
+		page, err := p.newPage(ctx)
+		if err != nil {
+			return fmt.Errorf("browser: recreate page %d: %w", i, err)
+		}
+		p.pages <- page
+	}
+
+	p.logger.Info("browser restarted", "pool", p.name, "restarts", p.restarts)
+	return nil
+}
+
 // Acquire забирает страницу из пула.
 func (p *Pool) Acquire(ctx context.Context) (*Page, error) {
 	if p.closed {
 		return nil, fmt.Errorf("browser: pool is closed")
+	}
+	if err := p.ensureBrowser(ctx); err != nil {
+		return nil, err
 	}
 	select {
 	case page := <-p.pages:
@@ -176,6 +249,13 @@ func (p *Pool) observeFetch(rawURL string, start time.Time) {
 	p.metrics.FetchDuration.WithLabelValues(host).Observe(time.Since(start).Seconds())
 }
 
+// Restarts — сколько раз браузер рестартнулся (для тестов).
+func (p *Pool) Restarts() int {
+	p.restartMu.Lock()
+	defer p.restartMu.Unlock()
+	return p.restarts
+}
+
 // Size — размер пула.
 func (p *Pool) Size() int { return p.size }
 
@@ -188,9 +268,23 @@ func (p *Pool) Close() error {
 		return nil
 	}
 	p.closed = true
-	close(p.pages)
-	for page := range p.pages {
-		_ = page.Close()
+
+	p.restartMu.Lock()
+	pages := p.pages
+	p.pages = make(chan *Page) // пустой канал, чтобы Release не падал
+	p.restartMu.Unlock()
+
+	// Страницы принадлежат браузеру; его Close корректно утилизирует
+	// все контексты и страницы. Не закрываем страницы напрямую —
+	// это зависнет, если браузер уже мёртв.
+	close(pages)
+	for range pages {
+		// старые страницы игнорируем
+	}
+
+	// Закрываем браузер пула (за которого отвечает пул).
+	if p.browser != nil {
+		return p.browser.Close()
 	}
 	return nil
 }
